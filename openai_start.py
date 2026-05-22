@@ -1,34 +1,45 @@
 import os
 from groq import Groq
 
-# Initialize the Groq client
+# Initialize the Groq client (securely reading from your background environment)
 client = Groq()
 
-# Define the persona function (fixed the 'def' typo and updated the model)
-def ask_as(persona, question):
+def generate_ad(product, audience, platform, tone):
+    prompt = f"""Write a {platform} ad for the following:
+Product: {product}
+Target audience: {audience}
+Tone: {tone}
+
+Include:
+- Headline (max 10 words)
+- Body copy (2-3 sentences)
+- Call to action
+- 5 relevant hashtags
+
+Format each section clearly with a label."""
+
     response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",  # Updated to use your fast Groq model
+        model="llama-3.3-70b-versatile",  # Using your fast Groq engine
         messages=[
-            {"role": "system", "content": persona},
-            {"role": "user",   "content": question}
+            {"role": "system", "content": "You are an expert digital marketing copywriter with 10 years experience."},
+            {"role": "user",   "content": prompt}
         ],
-        max_tokens=200
+        temperature=0.8
     )
     return response.choices[0].message.content
 
-# The core question to test
-question = "Should I start my own business?"
+# Test with 3 products
+products = [
+    ("Protein shake", "gym beginners 20-30", "Instagram", "motivational"),
+    ("Online Arabic course", "expats in UAE", "LinkedIn", "professional"),
+    ("Luxury watch", "high income professionals", "Instagram", "sophisticated"),
+]
 
-# --- Test 1: Consultant ---
-print("── Formal consultant ──")
-print(ask_as("You are a formal McKinsey business consultant. Be precise and data-driven.", question))
-print("\n")
+# Write out the results into a text file
+with open("ads_output.txt", "w") as f:
+    for product, audience, platform, tone in products:
+        ad = generate_ad(product, audience, platform, tone)
+        f.write(f"\n{'='*50}\n{product} — {platform}\n{'='*50}\n{ad}\n")
+        print(f"Generated ad for: {product}")
 
-# --- Test 2: Coach ---
-print("── Motivational coach ──")
-print(ask_as("You are an enthusiastic motivational coach. Be encouraging and energetic.", question))
-print("\n")
-
-# --- Test 3: Accountant ---
-print("── Cautious accountant ──")
-print(ask_as("You are a cautious accountant who always thinks about financial risk first.", question))
+print("\nAll ads saved to ads_output.txt")
